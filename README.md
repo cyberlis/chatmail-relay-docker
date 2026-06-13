@@ -122,3 +122,48 @@ include /etc/nginx/passthrough.conf;
 9. You can run tests with command `./scripts/cmdeploy test`. Not all tests will pass. Tests which connect via ssh to server to check deployment will fail because test command doesn't have `--ssh-host flag`
 
 That's it. You probably have a working chatmail relay. (Don't forget to open ports on your server)
+
+### Creating Private Docker Image
+
+To save the chatmail container state and ensure it is restart-proof, create a new image from the running container:
+
+Get Running Container Id:
+```bash
+docker ps
+
+CONTAINER ID   IMAGE ...
+6d85a228cbd8   chatmail-relay ...
+
+```
+
+Commit Container State To a New Image:
+
+```bash
+docker container commit 6d85a228cbd8 my-chatmail:latest
+
+sha256:bc8331e28f8b291cb4bb70ecd458a7d77301e8cbbe17907156d8afbe58970e4f
+```
+
+Edit docker-compose.yaml or add a new profile using `my-chatmail:latest` image:
+
+```yaml
+services:
+  chatmail:
+    image: my-chatmail:latest
+    #build:
+    #  context: .
+    #  dockerfile: Dockerfile
+    container_name: chatmail
+    privileged: true  # for systemd to work
+    cgroup: "host"  # for systemd to work
+    restart: unless-stopped
+```
+
+Restart docker compose:
+```bash
+docker compose down
+docker compose up -d
+```
+
+Now you have a **local image** with fully configured chatmal server that will restart after system reboot or maintanace operations.
+Do not push this image to public repositories!
